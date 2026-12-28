@@ -1,0 +1,25 @@
+# Compiled class files
+target/
+
+# Maven build artifacts
+*.jar.original
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# IDE settings (opcional)
+.idea/
+*.iml
+.settings/
+.project
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Java source excludes (si es necesario)
+src/test/**/*Test.java

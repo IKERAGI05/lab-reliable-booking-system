@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.booking.repository.EventMapper">
+
+    <resultMap id="Result" type="com.example.booking.domain.Event">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="capacity" property="capacity"/>
+        <result column="reserved_count" property="reservedCount"/>
+        <result column="starts_at" property="startsAt"/>
+    </resultMap>
+
+    <!-- SELECT * FROM events WHERE id = :id -->
+    <select id="selectById" resultMap="Result">
+        SELECT id, name, description, capacity, reserved_count, starts_at
+        FROM events
+        WHERE id = #{id}
+    </select>
+
+    <!-- Paginación simple: offset/limit -->
+    <select id="selectPage" resultMap="Result">
+        SELECT id, name, description, capacity, reserved_count, starts_at
+        FROM events
+        ORDER BY id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- SELECT COUNT(*) FROM events -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM events
+    </select>
+
+    <!-- UPDATE ... SET reserved_count = reserved_count + 1 WHERE id = :id AND reserved_count &lt; capacity -->
+    <!-- Si devuelve 0, el evento estaba lleno (la condición no se cumplía). -->
+    <update id="incrementReservedCount" resultType="int">
+        UPDATE events
+        SET reserved_count = reserved_count + 1
+        WHERE id = #{id}
+          AND reserved_count &lt; capacity
+        RETURNING reserved_count
+    </update>
+
+    <!-- UPDATE ... SET reserved_count = reserved_count - 1 WHERE id = :id AND reserved_count &gt; 0 -->
+    <update id="decrementReservedCount" resultType="int">
+        UPDATE events
+        SET reserved_count = reserved_count - 1
+        WHERE id = #{id}
+          AND reserved_count &gt; 0
+        RETURNING reserved_count
+    </update>
+
+</mapper>

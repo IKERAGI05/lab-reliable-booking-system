@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.booking.repository.ReservationMapper">
+
+    <resultMap id="Result" type="com.example.booking.domain.Reservation">
+        <id column="id" property="id"/>
+        <result column="event_id" property="eventId"/>
+        <result column="user_id" property="userId"/>
+        <result column="idempotency_key" property="idempotencyKey"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- INSERT CON useGeneratedKeys=true -->
+    <insert id="insert" parameterType="com.example.booking.domain.Reservation"
+            keyProperty="id" useGeneratedKeys="true">
+        INSERT INTO reservations (event_id, user_id, idempotency_key, status)
+        VALUES (#{eventId}, #{userId}, #{idempotencyKey}, #{status})
+    </insert>
+
+    <!-- SELECT * FROM reservations WHERE id = :id -->
+    <select id="selectById" resultMap="Result">
+        SELECT id, event_id, user_id, idempotency_key, status, created_at, updated_at
+        FROM reservations
+        WHERE id = #{id}
+    </select>
+
+    <!-- SELECT * FROM reservations WHERE idempotency_key = :idempotencyKey LIMIT 1 -->
+    <select id="selectByIdempotencyKey" resultMap="Result">
+        SELECT id, event_id, user_id, idempotency_key, status, created_at, updated_at
+        FROM reservations
+        WHERE idempotency_key = #{idempotencyKey}
+        LIMIT 1
+    </select>
+
+    <!-- SELECT * FROM reservations WHERE event_id = :eventId AND user_id = :userId AND status = 'CONFIRMED' LIMIT 1 -->
+    <select id="selectActiveByEventAndUser" resultMap="Result">
+        SELECT id, event_id, user_id, idempotency_key, status, created_at, updated_at
+        FROM reservations
+        WHERE event_id = #{eventId}
+          AND user_id = #{userId}
+          AND status = 'CONFIRMED'
+        LIMIT 1
+    </select>
+
+    <!-- Paginación de reservas por usuario -->
+    <select id="selectByUser" resultMap="Result">
+        SELECT id, event_id, user_id, idempotency_key, status, created_at, updated_at
+        FROM reservations
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- SELECT COUNT(*) FROM reservations WHERE user_id = :userId AND status = :status -->
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(*)
+        FROM reservations
+        WHERE user_id = #{userId}
+          AND COALESCE(status, 'ALL') = #{status, java: "#{status == null ? '' : status}" }
+    </select>
+
+    <!-- UPDATE ... SET status = 'CANCELLED' ... RETURNING ... (súlo si estaba CONFIRMED y era del usuario). -->
+    <!-- La WHERE tiene la cláusula AND user_id = :userId para impedir que otro usuario cancele la de alguien más. -->
+    <update id="cancelConfirmed" resultMap="Result">
+        UPDATE reservations
+        SET status = 'CANCELLED', updated_at = now()
+        WHERE id = #{id}
+          AND status = 'CONFIRMED'
+          AND user_id = #{userId}
+        RETURNING *
+    </update>
+
+</mapper>
